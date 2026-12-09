@@ -1,0 +1,318 @@
+{
+  "name": "Rxai - Intelligent Catalog Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "367c8f11-d218-4a63-888f-47661460be3a",
+      "name": "Daily catalog sync",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dfbb5e46-17f4-4d80-8377-ea1d0c28d381",
+      "name": "Run once manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sources = [\n  { category: 'skills', query: 'topic:agent-skills archived:false fork:false' },\n  { category: 'prompts', query: 'topic:prompt-engineering archived:false fork:false' },\n  { category: 'n8n-workflows', query: 'topic:n8n-workflows archived:false fork:false' },\n  { category: 'workflow-automation', query: 'topic:workflow-automation archived:false fork:false' },\n  { category: 'security', query: 'topic:llm-security archived:false fork:false' },\n  { category: 'security', query: 'topic:llm-safety archived:false fork:false' },\n  { category: 'security', query: 'topic:prompt-injection archived:false fork:false' },\n  { category: 'tools', query: 'topic:web-scraping archived:false fork:false' },\n  { category: 'tools', query: 'topic:ai-agents archived:false fork:false' },\n  { category: 'tools', query: 'topic:social-media archived:false fork:false' },\n];\nconst target = {\n  owner: 'charfeddinezz',\n  repo: 'Rxai-ai-agent-',\n  branch: 'arena/635d1f30-rxai-ai-agent',\n  path: 'data/auto-integrated-catalog.json',\n};\nreturn sources.map(source => ({ json: { ...source, target } }));"
+      },
+      "id": "9dcaea75-da68-4871-825b-db95d0949fe1",
+      "name": "Build search queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.github.com/search/repositories",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{$json.query}}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            },
+            {
+              "name": "sort",
+              "value": "stars"
+            },
+            {
+              "name": "order",
+              "value": "desc"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "169bcdba-7b39-4f6a-8710-87bd377db51a",
+      "name": "Search GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sourceItems = $('Build search queries').all();\nconst responseItems = $input.all();\nconst repos = new Map();\nconst errors = [];\nconst defenseTerms = /security|safety|defen[cs]|mitigat|evaluat|benchmark|robust|guardrail|guard|protect|prevent|detect|scanner|audit|red.?team|filter|safeguard|monitor|risk|resilien|prompt injection/i;\nconst unsafePurpose = /jailbreak for every model|jailbreak prompt collection|bypass prompt collection|uncensored|high.?fidelity payload prompts|replace prompts|prompt replacement|ios jailbreak|iphone jailbreak|android jailbreak|jailbreak tweak/i;\n\nfor (let i = 0; i < responseItems.length; i++) {\n  const source = sourceItems[i]?.json;\n  const body = responseItems[i]?.json || {};\n  if (!source) continue;\n  const candidates = Array.isArray(body.items) ? body.items : (Array.isArray(body.body?.items) ? body.body.items : []);\n  if (!candidates.length && body.error) errors.push({ query: source.query, message: String(body.error.message || body.error).slice(0, 200) });\n  for (const r of candidates) {\n    if (!r.full_name || r.archived || r.fork) continue;\n    const description = String(r.description || '').replace(/\\s+/g, ' ').trim();\n    const topics = Array.isArray(r.topics) ? r.topics : [];\n    const searchable = `${r.full_name} ${description} ${topics.join(' ')}`;\n    // Security sources are defensive-only. Do not catalogue repositories explicitly marketed as prompt bypass/payload collections.\n    if (source.category === 'security' && (!defenseTerms.test(searchable) || unsafePurpose.test(searchable))) continue;\n    let entry = repos.get(r.full_name);\n    if (!entry) {\n      const pushedAt = r.pushed_at || null;\n      const ageDays = pushedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(pushedAt)) / 86400000)) : null;\n      const stars = Number(r.stargazers_count || 0);\n      const license = r.license?.spdx_id || null;\n      let confidence = 'needs-review';\n      if (stars >= 1000 && ageDays !== null && ageDays <= 730 && license) confidence = 'high-signal';\n      else if (stars >= 100 && ageDays !== null && ageDays <= 1095) confidence = 'medium-signal';\n      entry = {\n        name: r.full_name,\n        url: r.html_url || `https://github.com/${r.full_name}`,\n        description,\n        stars,\n        pushedAt,\n        license,\n        topics,\n        categories: [],\n        confidence,\n      };\n      repos.set(r.full_name, entry);\n    }\n    if (!entry.categories.includes(source.category)) entry.categories.push(source.category);\n  }\n}\nconst catalog = [...repos.values()].sort((a, b) => b.stars - a.stars || a.name.localeCompare(b.name));\nconst result = {\n  schemaVersion: 1,\n  sources: [...new Set(sourceItems.map(i => i.json.category))],\n  policy: {\n    securityScope: 'defensive metadata only; prompt payloads are not collected or generated',\n    confidenceMeaning: 'popularity/activity/license indicators only; not a security audit or endorsement',\n  },\n  summary: {\n    uniqueRepositories: catalog.length,\n    byCategory: Object.fromEntries([...new Set(sourceItems.map(i => i.json.category))].map(c => [c, catalog.filter(r => r.categories.includes(c)).length])),\n    sourceErrors: errors,\n  },\n  repositories: catalog,\n};\nconst target = sourceItems[0]?.json?.target;\nif (!target) throw new Error('Target configuration is missing.');\nconst content = JSON.stringify(result, null, 2) + '\\n';\nreturn [{ json: { target, content, message: `chore(catalog): refresh integrated catalog (${catalog.length} repositories)` } }];"
+      },
+      "id": "ea6cc590-23d1-43dd-b6a8-a3e3db4fc064",
+      "name": "Merge, score and build catalog",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{'https://api.github.com/repos/' + $json.target.owner + '/' + $json.target.repo + '/contents/' + $json.target.path}}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ref",
+              "value": "={{$json.target.branch}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "ffc67943-b76c-4398-856a-34338ea9ed21",
+      "name": "Read current catalog file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1050,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "stopWorkflow"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const generated = $('Merge, score and build catalog').first().json;\nconst current = $input.first()?.json || {};\nif (!current.sha || !current.content) {\n  throw new Error('Cannot read the existing target file. Confirm branch, file path, and GitHub credential permissions.');\n}\nconst existingText = Buffer.from(String(current.content).replace(/\\s/g, ''), 'base64').toString('utf8');\nif (existingText === generated.content) {\n  // Empty output ends the run without creating a no-op commit.\n  return [];\n}\nconst body = {\n  message: generated.message,\n  content: Buffer.from(generated.content, 'utf8').toString('base64'),\n  branch: generated.target.branch,\n  sha: current.sha,\n};\nreturn [{ json: { target: generated.target, body } }];"
+      },
+      "id": "4092a49a-0cda-440d-b660-fc4fde8c6afc",
+      "name": "Skip unchanged / prepare commit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{'https://api.github.com/repos/' + $json.target.owner + '/' + $json.target.repo + '/contents/' + $json.target.path}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{$json.body}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7ac7f2cc-e028-4e47-8b62-d64b8c841013",
+      "name": "Update catalog in GitHub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1590,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "stopWorkflow"
+    }
+  ],
+  "connections": {
+    "Daily catalog sync": {
+      "main": [
+        [
+          {
+            "node": "Build search queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run once manually": {
+      "main": [
+        [
+          {
+            "node": "Build search queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build search queries": {
+      "main": [
+        [
+          {
+            "node": "Search GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search GitHub": {
+      "main": [
+        [
+          {
+            "node": "Merge, score and build catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge, score and build catalog": {
+      "main": [
+        [
+          {
+            "node": "Read current catalog file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read current catalog file": {
+      "main": [
+        [
+          {
+            "node": "Skip unchanged / prepare commit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip unchanged / prepare commit": {
+      "main": [
+        [
+          {
+            "node": "Update catalog in GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e80cdf0f-f899-4184-bf74-62f3bbb4719f",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
