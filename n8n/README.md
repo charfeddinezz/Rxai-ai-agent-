@@ -18,3 +18,7 @@ Public GitHub search is limited to the first 100 star-sorted results per query. 
 The security category is limited to repository metadata and filters for defensive signals; the workflow never fetches, generates, or executes jailbreak payloads. Security-related matches should still be reviewed before use. The `confidence` field is only an indicator based on stars, recent activity, and license metadata—not a security audit, quality guarantee, or endorsement. Do not automatically install or execute discovered repositories/workflows.
 
 “Fully automatic” applies only after the one-time credential/branch setup. GitHub credentials, rate limits, search relevance, and security review cannot be automated away reliably.
+
+## Local tests
+
+From the repository root, run `node --test tests/test_n8n_catalog_sync.js`. These tests exercise the embedded Code-node transforms with mock GitHub responses; they do not replace a real n8n import/API integration test.
