@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sources": [],
+  "policy": {
+    "securityScope": "defensive metadata only; prompt payloads are not collected or generated",
+    "confidenceMeaning": "popularity/activity/license indicators only; not a security audit or endorsement"
+  },
+  "summary": {
+    "uniqueRepositories": 0,
+    "byCategory": {},
+    "sourceErrors": []
+  },
+  "repositories": []
+}
