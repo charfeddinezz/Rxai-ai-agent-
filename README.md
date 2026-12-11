@@ -1,6 +1,6 @@
 # Rxai AI Agent
 
-Rxai is an early-stage, safety-bounded business-operations assistant. This repository currently contains discovery catalogs, an n8n catalog-sync prototype, architecture/research notes, and a tested deterministic opportunity-scoring primitive. **It is not a deployed or production-ready autonomous business system, and it does not guarantee revenue.**
+Rxai is an early-stage, safety-bounded business-operations assistant. The target design uses n8n as its primary workflow orchestrator for schedules, webhooks, routing, and approved tool adapters. This repository currently contains discovery catalogs, one n8n catalog-sync prototype, architecture/research notes, and a tested deterministic opportunity-scoring primitive. **It is not a deployed or production-ready autonomous business system, and it does not guarantee revenue.**
 
 ## Repository map
 

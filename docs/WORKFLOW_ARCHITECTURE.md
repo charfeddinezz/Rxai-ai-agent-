@@ -2,9 +2,13 @@
 
 ## Workflow rules
 
-n8n coordinates integrations; the Rxai API owns business state, policy, approvals, idempotency, and audit. Workflows are versioned JSON, use minimal credentials, and never execute arbitrary repository code or unreviewed generated scripts.
+**n8n is the primary workflow orchestrator** for schedules, webhooks, task routing, reusable sub-workflows, retries, and dispatch to tools. The Rxai API remains the authority for business state, policy, approvals, idempotency, and audit. Workflows are versioned JSON, use minimal credentials, and never execute arbitrary repository code or unreviewed generated scripts.
 
-## Planned workflows
+A GitHub repository URL is not automatically an executable tool. Before n8n can use a project, it must be deliberately exposed as one of: (1) an official API connector, (2) a reviewed n8n node, (3) a registered MCP server, or (4) an isolated worker behind a typed HTTP/job interface. Each registry entry records its input/output schema, owner, credential reference, scopes, data classification, rate/cost limit, timeout, approval requirement, version, and health status. Model output may propose an adapter, but n8n only routes to allowlisted registry entries.
+
+## Planned workflow topology
+
+A small set of top-level n8n workflows acts as the orchestrator and invokes versioned reusable sub-workflows with `Execute Workflow`; the Rxai API remains the policy gate. A tool-registry service/table is the only source of callable tool IDs. Never have an LLM invent node types, credential names, or arbitrary URLs at runtime.
 
 1. `00-control-and-errors`: schedule/manual entry, correlation ID, budget/rate check, structured failure path, alert and dead-letter state.
 2. `10-opportunity-intake`: allowlisted sources → normalize/cite → dedupe → store as unverified evidence → calculate deterministic score → review queue.

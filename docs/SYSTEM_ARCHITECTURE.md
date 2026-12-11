@@ -7,18 +7,26 @@ Build a modular, auditable business-operations system that assists with permitte
 ## Logical components
 
 ```text
-Web dashboard (future)
-       │ authenticated API
-FastAPI control plane ── PostgreSQL (system of record)
-       │                         │
-       ├─ policy / approvals ────┤ audit events + outbox
-       ├─ bounded task service   └─ business/project/opportunity data
-       │
-       ├─ worker queue (future; PostgreSQL-backed first)
-       ├─ n8n (external integrations, scoped credentials)
-       ├─ model adapter (optional, provider allowlist + budget)
-       └─ external services (official APIs only)
+User / dashboard / webhooks / schedules
+                    │
+                    ▼
+          n8n — PRIMARY ORCHESTRATOR
+  triggers · routing · sub-workflows · retries
+  registered API/MCP/connectors · observability
+                    │
+          ┌─────────┴─────────┐
+          ▼                   ▼
+Rxai policy/domain API     approved tool adapters
+FastAPI (future)           official APIs / MCP / workers
+          │                   │
+          ▼                   ▼
+PostgreSQL             external services
+(system of record)     (least-privilege scopes)
+          │
+          └── approvals · audit · budgets · idempotency
 ```
+
+n8n owns workflow orchestration and tool dispatch. It does **not** decide its own permissions: state-changing integrations must call the Rxai policy/domain API, which validates approvals, scopes, quotas, idempotency, and audit requirements before dispatch.
 
 ## Modules
 
@@ -31,7 +39,7 @@ FastAPI control plane ── PostgreSQL (system of record)
 - **Content and CRM:** drafts, consent/provenance, customer conversations, retention/deletion.
 - **Finance:** initially read-only ledger/reporting; no transfer, purchase, withdrawal, or new commitment APIs.
 - **Audit/observability:** structured, redacted event trail and execution traces.
-- **n8n:** orchestration only; authorization is enforced by the API and never delegated to model instructions.
+- **n8n (primary orchestrator):** owns schedules, webhooks, routing, reusable sub-workflows, retries, and dispatch to registered tools. Authorization is enforced by the API and never delegated to model instructions.
 
 ## First release boundary
 

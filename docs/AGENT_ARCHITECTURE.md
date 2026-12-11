@@ -14,7 +14,7 @@ queued → leased → running → needs_approval → approved → executing → 
                               └→ cancelled
 ```
 
-Each task carries `workspace_id`, `business_id`, `task_type`, schema-validated input, allowed tools, max attempts, timeout, token/cost budget, idempotency key, and creation actor. A worker can only call registered tools allowed by policy.
+Each task carries `workspace_id`, `business_id`, `task_type`, schema-validated input, allowed tools, max attempts, timeout, token/cost budget, idempotency key, and creation actor. n8n coordinates each task and invokes only registered tool adapters. A worker can only call registered tools allowed by policy; any state-changing adapter must receive a policy decision/approval token from the Rxai API.
 
 ## Roles (templates, not autonomous identities)
 

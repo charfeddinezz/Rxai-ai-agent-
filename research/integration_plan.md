@@ -18,7 +18,7 @@
 
 - GitHub: read-only repository metadata first; later create PRs only under explicit repository-scoped credentials.
 - Gmail: OAuth with the smallest needed scopes; classify/label and draft first. Sending, deleting, forwarding, or financial commitments require explicit user authorization and audit events.
-- n8n: workflows call the product API and use scoped credentials; no workflow may bypass the policy layer.
+- n8n is the primary orchestrator: schedules, webhooks, routing, and reusable sub-workflows dispatch to registered adapters. Every write-capable adapter calls the product policy API and uses scoped credentials; no workflow may bypass the policy layer. A cataloged GitHub repository is not directly executable until it has a reviewed API/MCP/node/isolated-worker adapter.
 - Publishing/e-commerce/affiliate integrations: official APIs only, per-platform compliance review, no account creation via automation unless the platform explicitly authorizes it.
 
 ## Gate 3 — business workflows

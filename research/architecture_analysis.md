@@ -24,7 +24,7 @@ The topology is a useful prototype for discovery, not a production-ready orchest
 ## Target architecture principles
 
 1. Start with a read-only research/catalog service and explicit source provenance.
-2. Separate control plane (projects, approvals, budgets, audit) from workers and n8n orchestration.
+2. Use n8n as the primary workflow orchestrator, with a separate policy/domain API (projects, approvals, budgets, audit) that authorizes state-changing tools.
 3. Put all external write actions behind policy checks, per-platform adapters, idempotency keys, quotas, and approval states.
 4. Use PostgreSQL for durable business/task state; Redis only for ephemeral queue/cache where justified; avoid adding Qdrant until a retrieval use case is demonstrated.
 5. Keep model/provider access behind a server-side model-router interface and never expose secrets to browser or agent prompts.
@@ -36,7 +36,7 @@ The topology is a useful prototype for discovery, not a production-ready orchest
 
 - `apps/api`: FastAPI application for catalog, task, project, approval, and audit APIs.
 - `apps/web`: dashboard only after API/domain contracts exist.
-- `services/worker`: bounded task processing; n8n remains an integration/orchestration service, not the policy authority.
+- `services/worker`: bounded task processing dispatched by n8n; the Rxai API remains the policy authority.
 - PostgreSQL: source of truth; Redis/queue added only when needed.
 - n8n: importable workflows with scoped credentials and no unrestricted Code-node access.
 - OpenTelemetry-compatible traces and structured logs; secret values redacted.

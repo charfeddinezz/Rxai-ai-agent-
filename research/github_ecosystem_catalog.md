@@ -44,7 +44,7 @@ The GitHub API snapshot was gathered on 2026-12-08 (system date). GitHub metadat
 
 - Do not add a multi-agent framework in the first release. Implement a bounded task/state machine in the API; evaluate LangGraph only after requirements and tests exist.
 - Use PostgreSQL as the only persistent store initially. Defer Redis and Qdrant until measured requirements justify their operational and license costs.
-- Keep n8n external and use it as an integration layer. Do not embed or redistribute n8n code without license review. Fix and test the existing workflow before activation.
+- Use n8n as the primary external workflow orchestrator (schedules, routing, and sub-workflows), with Rxai’s API as the policy authority. Do not embed or redistribute n8n code without license review; internal-use terms do not automatically permit offering a hosted n8n service. The existing catalog workflow remains a prototype requiring credential setup and live integration tests.
 - Prefer official APIs over browser automation. Playwright begins as a test tool; browser-use and Stagehand remain sandboxed experiments.
 - Build the first CRM/task/approval domain model in Rxai instead of deploying a full ERP/CRM suite. Add external integrations by API only after a data-processing review.
 - No selected external repo has been vendored, installed, or executed. Root manifests and README were inspected for the named shortlist, but transitive dependency/security scans and full source audits remain outstanding.
