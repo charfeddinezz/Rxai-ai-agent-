@@ -11,6 +11,7 @@ Rxai is an early-stage, safety-bounded business-operations assistant. The target
 - [`research/github_ecosystem_catalog.md`](research/github_ecosystem_catalog.md) — reviewed integration shortlist, license notes, and priorities.
 - [`docs/`](docs/) — target architecture, security, workflow, data, and deployment designs.
 - [`n8n/catalog-integration.workflow.json`](n8n/catalog-integration.workflow.json) — importable GitHub-catalog sync prototype; requires n8n credential setup.
+- [`n8n/WORKFLOW_COMPOSER_PLAN.md`](n8n/WORKFLOW_COMPOSER_PLAN.md) — design for NVIDIA-assisted, policy-validated n8n workflow composition from approved tool adapters.
 - [`src/rxai/opportunities/scoring.py`](src/rxai/opportunities/scoring.py) — deterministic opportunity prioritization heuristic (not a revenue forecast).
 
 ## Run the current tests

@@ -30,4 +30,4 @@ A small set of top-level n8n workflows acts as the orchestrator and invokes vers
 
 ## Deployment policy
 
-Export workflow JSON to `n8n/workflows/`, validate imports in a test instance, commit to a non-production branch, review diff, test with mock/sandbox credentials, and promote with rollback available. The catalog-sync JSON is the only workflow; its embedded transforms have local tests, but rate-limit/backoff and live n8n/API verification remain outstanding.
+Export workflow JSON to `n8n/workflows/`, validate imports in a test instance, commit to a non-production branch, review diff, test with mock/sandbox credentials, and promote with rollback available. The catalog-sync JSON is the only workflow; its embedded transforms have local tests, but rate-limit/backoff and live n8n/API verification remain outstanding. The NVIDIA-assisted composer design, tool registry contract, and phased acceptance gates are documented in [`n8n/WORKFLOW_COMPOSER_PLAN.md`](../n8n/WORKFLOW_COMPOSER_PLAN.md).
